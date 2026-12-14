@@ -93,10 +93,16 @@ test("play screen: blind editor, target, hot spots; no hidden code in the browse
   await expect(page.getByTestId("best-match")).toHaveText("58%");
   await expect(page.getByTestId("hotspots")).toBeVisible();
   await page.waitForTimeout(1500);
-  // Ada's code is the reference solution: blur it so screenshots can be shared.
-  const blur = await page.addStyleTag({ content: ".ace_text-layer, pre { filter: blur(7px); }" });
+  // Ada's code is the reference solution, and the target + hints would let
+  // people prepare: blur them so the screenshot can go in a public PR.
+  const blur = await page.addStyleTag({
+    content: '.ace_text-layer, pre, img[alt^="Target"] { filter: blur(9px); }',
+  });
+  const hints = page.getByText(">> Hints").locator("..");
+  await hints.evaluate((el) => ((el as HTMLElement).style.filter = "blur(9px)"));
   await page.screenshot({ path: path.join(SHOTS, "play-screen.png") });
   await blur.evaluate((el) => el.remove());
+  await hints.evaluate((el) => ((el as HTMLElement).style.filter = ""));
 
   // Level 2 shows the class-name hints but never the hidden CSS.
   await page.getByTestId("level-step-2").click();
