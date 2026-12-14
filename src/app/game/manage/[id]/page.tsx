@@ -13,6 +13,14 @@ import { Playback } from "@/components/playback";
 import { GoogleFontSelector } from "@/components/google-font-selector";
 import { HostVotingPanel } from "@/components/participant/host-voting-panel";
 import { AssetRef } from "@/components/asset-ref";
+import { LiveLeaderboard } from "@/components/christmas/live-leaderboard";
+import {
+  ChristmasLevelsPanel,
+  ChristmasResultsLink,
+  endChristmasGame,
+  useFinalizeAtZero,
+} from "@/components/christmas/host-panels";
+import { gameModeOf } from "@/lib/christmas";
 
 export default function GameManagePage() {
   const params = useParams();
@@ -109,6 +117,10 @@ export default function GameManagePage() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [game?.status, game?.startedAt, game?.durationMinutes]);
+
+  const isChristmas = gameModeOf(game) === "christmas";
+  useFinalizeAtZero(gameId, isChristmas && game?.status === "active", timeLeftMs);
+  const [isEnding, setIsEnding] = useState(false);
 
   const formatClock = (ms: number) => {
     const s = Math.floor(ms / 1000);
@@ -325,6 +337,16 @@ export default function GameManagePage() {
 
   const handleEndGame = async () => {
     if (!user?.id) return;
+    if (isChristmas) {
+      // Final checks on everyone's current code, then results.
+      setIsEnding(true);
+      try {
+        await endChristmasGame(gameId, user.id as Id<"users">);
+      } finally {
+        setIsEnding(false);
+      }
+      return;
+    }
     // Stay on the manage page — the voting control panel appears here so the
     // host can choose a voting style and drive the presentation/voting/reveal.
     await endGame({ gameId, creatorId: user.id as Id<"users"> });
@@ -516,10 +538,11 @@ export default function GameManagePage() {
               {game.status === "active" && (
                 <button
                   onClick={handleEndGame}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 font-['Press_Start_2P'] text-[8px] uppercase transition"
+                  disabled={isEnding}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-60 font-['Press_Start_2P'] text-[8px] uppercase transition"
                   style={{ boxShadow: "3px 3px 0 0 #553399" }}
                 >
-                  End & Vote
+                  {isChristmas ? (isEnding ? "Scoring..." : "End & Score") : "End & Vote"}
                 </button>
               )}
               {(game.status === "active" || game.status === "voting" || game.status === "finished") && (
@@ -569,7 +592,22 @@ export default function GameManagePage() {
 
         {/* Big host countdown — shown while the game is active. Display only:
             it never ends the session; the host ends it with "End & Vote". */}
-        {game.status === "active" && timeLeftMs !== null && (
+        {/* Christmas: levels before the start, live leaderboard during play */}
+        {isChristmas && (game.status === "draft" || game.status === "lobby") && (
+          <ChristmasLevelsPanel
+            gameId={game._id}
+            creatorId={user?.id as Id<"users"> | undefined}
+            canChange
+          />
+        )}
+        {isChristmas && game.status === "active" && (
+          <LiveLeaderboard gameId={game._id} timeLeftMs={timeLeftMs} />
+        )}
+        {isChristmas && (game.status === "voting" || game.status === "finished") && (
+          <ChristmasResultsLink shortCode={game.shortCode} />
+        )}
+
+        {!isChristmas && game.status === "active" && timeLeftMs !== null && (
           <div
             className={`bg-[#0a0a12] border-4 p-8 mb-8 text-center ${
               timeLeftMs === 0 ? "border-[#ff6b6b]" : "border-[#3a9364]"
@@ -609,7 +647,7 @@ export default function GameManagePage() {
         )}
 
         {/* Live players overview — scores, streaks, and power mode in real time */}
-        {game.status === "active" && entries && (
+        {!isChristmas && game.status === "active" && entries && (
           <div
             className="bg-[#0a0a12] border-4 border-[#3a9364] p-6 mb-8"
             style={{ boxShadow: "6px 6px 0 0 #2d7a50" }}
@@ -678,7 +716,7 @@ export default function GameManagePage() {
         )}
 
         {/* Voting control panel (host) — appears once the game has ended */}
-        {user?.id && (
+        {user?.id && !isChristmas && (
           <HostVotingPanel
             gameId={game._id}
             shortCode={game.shortCode}

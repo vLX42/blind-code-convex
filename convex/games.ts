@@ -24,6 +24,7 @@ export const createGame = mutation({
     })),
     requirements: v.optional(v.string()),
     durationMinutes: v.optional(v.number()),
+    gameMode: v.optional(v.union(v.literal("classic"), v.literal("christmas"))),
   },
   handler: async (ctx, args) => {
     const shortCode = generateShortCode();
@@ -38,6 +39,8 @@ export const createGame = mutation({
       requirements: args.requirements,
       durationMinutes: args.durationMinutes ?? 15,
       status: "draft",
+      // Omitted for classic games so their docs stay exactly as before.
+      ...(args.gameMode === "christmas" ? { gameMode: "christmas" as const } : {}),
     });
   },
 });
@@ -166,6 +169,12 @@ export const autoEndGameIfTimeUp = mutation({
     // Only transition if game is active
     if (game.status !== "active") {
       return { transitioned: false, reason: "Game not active" };
+    }
+
+    // Christmas games end through /api/christmas/finalize, which runs the
+    // final checks first.
+    if (game.gameMode === "christmas") {
+      return { transitioned: false, reason: "Christmas games end via final checks" };
     }
 
     // Check if time has actually expired
@@ -406,6 +415,15 @@ export const resetGame = mutation({
       await ctx.db.delete(token._id);
     }
 
+    // Christmas: clear level progress (the levels themselves stay).
+    const levelProgress = await ctx.db
+      .query("levelProgress")
+      .withIndex("by_game", (q) => q.eq("gameId", args.gameId))
+      .collect();
+    for (const p of levelProgress) {
+      await ctx.db.delete(p._id);
+    }
+
     // Reset game status to lobby (ready for new players)
     await ctx.db.patch(args.gameId, {
       status: "lobby",
@@ -413,6 +431,8 @@ export const resetGame = mutation({
       endedAt: undefined,
       votingPhase: undefined,
       revealStep: undefined,
+      finalizingAt: undefined,
+      finalizedAt: undefined,
     });
 
     return { success: true };
@@ -442,8 +462,8 @@ export const deleteGame = mutation({
       .collect();
     const assetUrls = assets.map((a) => a.url);
 
-    // Also collect reference image URL
-    if (game.referenceImageUrl) {
+    // Also collect reference image URL (a Christmas game's is a shared target)
+    if (game.referenceImageUrl && game.gameMode !== "christmas") {
       assetUrls.push(game.referenceImageUrl);
     }
 
@@ -495,6 +515,18 @@ export const deleteGame = mutation({
       .collect();
     for (const player of players) {
       await ctx.db.delete(player._id);
+    }
+
+    // Christmas: delete levels, their hidden halves and progress. The target
+    // images are shared between games (content-addressed), so they stay.
+    for (const table of ["levelProgress", "levelSecrets", "levels"] as const) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_game", (q) => q.eq("gameId", args.gameId))
+        .collect();
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
     }
 
     // Delete the game

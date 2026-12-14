@@ -17,9 +17,29 @@ export interface GameTemplate {
   }>;
   requirements?: string;
   structure: string[];
+  // "christmas" templates create a Christmas-mode game: the levels (and their
+  // hidden code) are set up on the server from a private source, never here.
+  mode?: "christmas";
 }
 
 export const gameTemplates: GameTemplate[] = [
+  {
+    id: "santas-hidden-workshop",
+    name: "Santa's Hidden Workshop",
+    mode: "christmas",
+    description:
+      "Christmas mode. 20 minutes, 3 levels. In each level half of the code is hidden on the server: write the other half blind and press Check to see your match %. 80% unlocks the next level. Everyone scores points, most points wins.",
+    logoUrl: "/templates/christmas/logo.svg",
+    referenceImageUrl: "/templates/christmas/logo.svg",
+    colors: [
+      { name: "Gold", hex: "#f2c14e" },
+      { name: "Tree", hex: "#1f9a57" },
+      { name: "Ribbon", hex: "#d92b3a" },
+      { name: "Night", hex: "#0d1b3d" },
+    ],
+    fonts: [],
+    structure: ["Level 1: The Bauble", "Level 2: The Gift Box", "Level 3: The Tree"],
+  },
   {
     id: "woodman-inc",
     name: "Woodman Inc.",

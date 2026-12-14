@@ -10,6 +10,8 @@ import Link from "next/link";
 import { ImageUpload } from "@/components/upload";
 import { useUploadThing } from "@/lib/uploadthing-client";
 import { gameTemplates, type GameTemplate } from "@/data/templates";
+import { seedChristmasLevels } from "@/components/christmas/host-panels";
+import { CHRISTMAS_DURATION_MINUTES } from "@/lib/christmas";
 import { GoogleFontSelector } from "@/components/google-font-selector";
 
 function HomeContent() {
@@ -584,7 +586,38 @@ function CreateGameModal({ onClose }: { onClose: () => void }) {
     setHexColors(hexColors.filter((_, i) => i !== index));
   };
 
+  // Christmas template: create the game straight away and let the server
+  // render the 3 levels (their hidden code never reaches the browser).
+  const createChristmasGame = async (template: GameTemplate) => {
+    if (!user?.id) return;
+    setSelectedTemplate(template);
+    setIsSubmitting(true);
+    try {
+      const creatorId = user.id as Id<"users">;
+      const gameId = await createGame({
+        creatorId,
+        title: template.name,
+        description: template.description,
+        referenceImageUrl: template.referenceImageUrl,
+        hexColors: [],
+        durationMinutes: CHRISTMAS_DURATION_MINUTES,
+        gameMode: "christmas",
+      });
+      try {
+        await seedChristmasLevels(gameId, creatorId);
+      } catch (e) {
+        // The manage page shows a "Set up levels" button to retry.
+        console.error("Setting up the Christmas levels failed:", e);
+      }
+      router.push(`/game/manage/${gameId}`);
+    } catch (error) {
+      console.error("Failed to create game:", error);
+      setIsSubmitting(false);
+    }
+  };
+
   const applyTemplate = async (template: GameTemplate) => {
+    if (template.mode === "christmas") return createChristmasGame(template);
     setSelectedTemplate(template);
     setTitle(template.name);
     setDescription(template.description);
@@ -710,7 +743,9 @@ function CreateGameModal({ onClose }: { onClose: () => void }) {
                       Setting up {selectedTemplate?.name ?? "template"}…
                     </p>
                     <p className="text-[8px] font-['Press_Start_2P'] text-gray-400">
-                      Uploading images — this can take a few seconds.
+                      {selectedTemplate?.mode === "christmas"
+                        ? "Rendering the 3 levels — this can take a few seconds."
+                        : "Uploading images — this can take a few seconds."}
                     </p>
                   </div>
                 </div>
@@ -723,6 +758,7 @@ function CreateGameModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => applyTemplate(template)}
                     disabled={isSubmitting}
+                    data-testid={`template-${template.id}`}
                     className={`bg-[#1a1a2e] border-2 border-[#3a9364] hover:border-purple-400 p-4 text-left transition-all group disabled:opacity-50 disabled:cursor-not-allowed ${
                       template.id === "dfds-seaways" && dfdsHidden ? "hidden" : ""
                     }`}

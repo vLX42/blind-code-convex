@@ -14,6 +14,8 @@ import useInterval from "@/hooks/useInterval";
 import useActiveTab from "@/hooks/useActiveTab";
 import dynamic from "next/dynamic";
 import type { EditorProps } from "@/components/editor";
+import { ChristmasPlay } from "@/components/christmas/christmas-play";
+import { gameModeOf } from "@/lib/christmas";
 
 const Editor = dynamic<EditorProps>(
   () => import("@/components/editor").then((mod) => mod.Editor),
@@ -25,7 +27,16 @@ const POWER_MODE_ACTIVATION_THRESHOLD = 200;
 const SNAPSHOT_INTERVAL = 20000; // Save progress every 20 seconds for playback
 const SLIDESHOW_INTERVAL = 5000; // Switch submission every 5 seconds
 
+// Christmas games get their own play screen; classic is unchanged below.
 export default function PlayPage() {
+  const params = useParams();
+  const code = params.code as string;
+  const game = useQuery(api.games.getGameByShortCode, { shortCode: code });
+  if (gameModeOf(game) === "christmas") return <ChristmasPlay code={code} />;
+  return <ClassicPlayPage />;
+}
+
+function ClassicPlayPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
