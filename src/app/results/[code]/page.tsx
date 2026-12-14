@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useAuth } from "../../components/providers";
-import { Id } from "../../../../convex/_generated/dataModel";
+import { Doc, Id } from "../../../../convex/_generated/dataModel";
+import { ChristmasResults } from "@/components/christmas/christmas-results";
+import { gameModeOf } from "@/lib/christmas";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Playback } from "@/components/playback";
@@ -18,7 +20,53 @@ import { HostVotingPanel } from "@/components/participant/host-voting-panel";
 
 type ViewMode = "submissions" | "voting" | "leaderboard" | "reveal";
 
+// Christmas games get a points podium; classic voting is unchanged below.
 export default function ResultsPage() {
+  const params = useParams();
+  const code = params.code as string;
+  const game = useQuery(api.games.getGameByShortCode, { shortCode: code });
+  if (gameModeOf(game) === "christmas" && game) return <ChristmasResultsPage game={game} />;
+  return <ClassicResultsPage />;
+}
+
+function ChristmasResultsPage({ game }: { game: Doc<"games"> }) {
+  const { user } = useAuth();
+  const isCreator = user?.id === game.creatorId;
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-[#0b1020] via-[#0a0a12] to-[#0a0a12]">
+      <header className="border-b-4 border-[#f2c14e] bg-[#0a0a12] sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <Link href="/" className="text-lg font-['Press_Start_2P'] text-[#4ade80]" style={{ textShadow: "2px 2px 0 #2d7a50" }}>
+            BLIND CODE
+          </Link>
+          <div className="flex items-center gap-4">
+            <span className="text-[10px] font-['Press_Start_2P'] text-[#f2c14e]">{game.title}</span>
+            {isCreator && (
+              <Link href={`/game/manage/${game._id}`} className="text-[10px] font-['Press_Start_2P'] text-[#4ade80] hover:text-white transition">
+                Manage
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {game.status === "voting" || game.status === "finished" ? (
+          <ChristmasResults
+            gameId={game._id}
+            status={game.status}
+            revealStep={game.revealStep ?? 0}
+            isHost={isCreator}
+            userId={isCreator ? (user!.id as Id<"users">) : undefined}
+          />
+        ) : (
+          <p className="text-[10px] font-['Press_Start_2P'] text-gray-400">The game is still running.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ClassicResultsPage() {
   const params = useParams();
   const { user } = useAuth();
   const code = params.code as string;

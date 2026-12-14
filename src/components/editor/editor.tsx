@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import AceEditor from "react-ace";
 import "ace-builds/src-noconflict/mode-html";
+import "ace-builds/src-noconflict/mode-css";
 import "ace-builds/src-noconflict/theme-vibrant_ink";
 import "ace-builds/src-noconflict/ext-emmet";
 
@@ -14,12 +15,18 @@ export interface EditorProps {
   onChange?: (newValue: string) => void;
   defaultValue?: string | null;
   className: string;
+  /** Ace language mode. Classic games use html. */
+  mode?: "html" | "css";
+  /** Editor height (CSS). Defaults to nearly full screen. */
+  height?: string;
 }
 
 export const Editor = ({
   onChange,
   defaultValue,
   className,
+  mode = "html",
+  height = "calc(100vh - 10px)",
   ...props
 }: EditorProps) => {
   const [editorValue, setEditorValue] = useState(defaultValue || "");
@@ -44,10 +51,10 @@ export const Editor = ({
     <AceEditor
       ref={editorRef}
       className={className}
-      mode="html"
+      mode={mode}
       theme="vibrant_ink"
       onChange={update}
-      height="calc(100vh - 10px)"
+      height={height}
       width="100%"
       value={editorValue}
       editorProps={{ $blockScrolling: Infinity }}

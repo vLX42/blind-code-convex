@@ -50,6 +50,13 @@ export default defineSchema({
     // How many podium places the host has revealed so far (0..3). Drives a
     // synced reveal: every participant's screen mirrors the host's progress.
     revealStep: v.optional(v.number()),
+    // "classic" (default, also when missing) or "christmas" (Santa's Hidden
+    // Workshop: 3 levels scored by /api/render). Never holds level solutions:
+    // this doc is sent to every client.
+    gameMode: v.optional(v.union(v.literal("classic"), v.literal("christmas"))),
+    // Christmas: set when the final checks at 0:00 start / finish.
+    finalizingAt: v.optional(v.number()),
+    finalizedAt: v.optional(v.number()),
     startedAt: v.optional(v.number()), // Timestamp when game started
     endedAt: v.optional(v.number()), // Timestamp when game ended
   })
@@ -131,6 +138,52 @@ export default defineSchema({
     .index("by_game", ["gameId"])
     .index("by_entry", ["entryId"])
     .index("by_voter_and_game", ["voterPlayerId", "gameId"]),
+
+  // Christmas levels (public: never the hidden half).
+  levels: defineTable({
+    gameId: v.id("games"),
+    order: v.number(), // 1-3
+    title: v.string(),
+    playerWrites: v.union(v.literal("html"), v.literal("css")),
+    // The server half shown read-only (warm-up level), else "".
+    visibleCode: v.string(),
+    starterCode: v.string(),
+    hints: v.array(v.string()),
+    background: v.string(),
+    targetImageUrl: v.string(),
+    weight: v.number(), // points at 100%
+    pacingMinutes: v.optional(v.number()),
+  }).index("by_game", ["gameId"]),
+
+  // The hidden half of each level. No public query reads this table.
+  levelSecrets: defineTable({
+    levelId: v.id("levels"),
+    gameId: v.id("games"),
+    hiddenCode: v.string(),
+    // Extra hints that unlock with time; kept here so they never reach the
+    // browser before their time.
+    timedHints: v.optional(v.array(v.object({ afterMinutes: v.number(), text: v.string() }))),
+  })
+    .index("by_level", ["levelId"])
+    .index("by_game", ["gameId"]),
+
+  // A player's progress on one level. Only /api/render (server key) writes scores.
+  levelProgress: defineTable({
+    gameId: v.id("games"),
+    entryId: v.id("entries"),
+    levelId: v.id("levels"),
+    code: v.string(),
+    bestMatch: v.optional(v.number()),
+    lastMatch: v.optional(v.number()),
+    lastGrid: v.optional(v.array(v.number())),
+    passedAt: v.optional(v.number()),
+    lastImprovedAt: v.optional(v.number()),
+    lastCheckAt: v.optional(v.number()),
+    checks: v.number(),
+  })
+    .index("by_entry_level", ["entryId", "levelId"])
+    .index("by_entry", ["entryId"])
+    .index("by_game", ["gameId"]),
 
   // Vote tokens for guest judges
   voteTokens: defineTable({

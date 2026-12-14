@@ -134,3 +134,29 @@ img {
   0% { box-shadow: inset 0 0 80px rgba(0, 221, 255, 0.2); }
   100% { box-shadow: inset 0 0 120px rgba(0, 221, 255, 0.4); }
 }
+
+/* ---- Christmas mode ---------------------------------------------------- */
+.xmas-flake {
+  position: absolute;
+  top: -10px;
+  background: #ffffff;
+  animation-name: xmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes xmas-fall {
+  to {
+    transform: translate(var(--drift, 0px), 105vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-flake {
+    animation: none;
+    display: none;
+  }
+}
+/* The combo counter sits over the editor, left of the target panel. */
+.xmas-play .streak {
+  top: 128px;
+  right: 420px;
+}

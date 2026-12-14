@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
+import { simulateChristmas } from "@/server/simulate-christmas";
 
 // Test/demo endpoint: spins up a full game, has N simulated clients join and
 // "type" + submit entries, then runs a participant voting round. Returns a JSON
@@ -11,6 +12,11 @@ import { Id } from "../../../../convex/_generated/dataModel";
 //
 //   players  2..50   how many simulated clients (default 10)
 //   advance  voting | reveal | finished   how far to take it (default reveal)
+//
+//   GET/POST /api/simulate?mode=christmas&players=8[&advance=active|results]
+//   A scripted Christmas game: every attempt goes through the real
+//   /api/render. advance=active (default) leaves it running for the host
+//   leaderboard; advance=results runs the final checks and ends it.
 //
 // In production this endpoint is LOCKED by default: SIMULATE_SECRET must be set
 // and ?key= must match it. In development it's open (or gated by the secret if
@@ -78,6 +84,27 @@ async function run(req: NextRequest) {
     | "finished";
 
   const c = new ConvexHttpClient(convexUrl);
+
+  if (url.searchParams.get("mode") === "christmas") {
+    try {
+      const origin = `${req.headers.get("x-forwarded-proto") || url.protocol.replace(":", "")}://${
+        req.headers.get("x-forwarded-host") || req.headers.get("host")
+      }`;
+      return NextResponse.json(
+        await simulateChristmas({
+          convex: c,
+          origin,
+          players: clamp(parseInt(url.searchParams.get("players") || "8", 10), 2, 50),
+          advance: url.searchParams.get("advance") === "results" ? "results" : "active",
+        }),
+      );
+    } catch (err) {
+      return NextResponse.json(
+        { ok: false, error: err instanceof Error ? err.message : String(err) },
+        { status: 500 },
+      );
+    }
+  }
 
   try {
     // --- Host creates and starts the event ---
