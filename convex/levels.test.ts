@@ -35,6 +35,10 @@ function levelInput(order: number, hiddenCode: string, playerWrites: "html" | "c
     background: "#000000",
     targetImageUrl: `https://example.test/target-${order}.png`,
     weight: [100, 150, 200][order - 1]!,
+    timedHints: [
+      { afterMinutes: 2, text: `timed-hint-${order}-a` },
+      { afterMinutes: 4, text: `timed-hint-${order}-b` },
+    ],
   };
 }
 
@@ -90,6 +94,35 @@ async function record(
 }
 
 describe("christmas levels", () => {
+  test("timed hints unlock per player with server time, never early", async () => {
+    const t = convexTest(schema, modules);
+    const s = await setup(t);
+    const [l1, l2] = s.levelIds as [Id<"levels">, Id<"levels">];
+    const hints = (levelId: Id<"levels">, tick = 0) =>
+      t.query(api.levels.getTimedHints, { entryId: s.entryId, levelId, tick });
+
+    const start = Date.now();
+    expect(await hints(l1)).toEqual({ hints: [], nextAt: start + 2 * 60_000 });
+
+    vi.advanceTimersByTime(2 * 60_000 + 1_000);
+    expect(await hints(l1, 1)).toEqual({ hints: ["timed-hint-1-a"], nextAt: start + 4 * 60_000 });
+    // Level 2 is still locked, so its clock hasn't started.
+    expect((await hints(l2, 1)).hints).toEqual([]);
+
+    // Clearing Level 1 starts Level 2's clock now, not at game start.
+    await record(t, s.entryId, l1, 90);
+    vi.advanceTimersByTime(60_000);
+    expect((await hints(l2, 2)).hints).toEqual([]);
+    vi.advanceTimersByTime(61_000);
+    expect((await hints(l2, 3)).hints).toEqual(["timed-hint-2-a"]);
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(await hints(l1, 4)).toEqual({ hints: ["timed-hint-1-a", "timed-hint-1-b"], nextAt: null });
+
+    // Timed hints never show up in the public level data.
+    const levels = JSON.stringify(await t.query(api.levels.getLevels, { gameId: s.gameId }));
+    expect(levels).not.toContain("timed-hint");
+  });
+
   test("no public query returns the hidden code during play", async () => {
     const t = convexTest(schema, modules);
     const s = await setup(t);

@@ -194,6 +194,18 @@ export function ChristmasPlay({ code }: { code: string }) {
   const timeRemaining = endsAt ? Math.max(0, endsAt - now) : null;
   const timeUp = timeRemaining === 0;
 
+  // Timed hints: the server decides what's due; we re-ask every 15 s and keep
+  // the last answer so the panel doesn't flicker while the next one loads.
+  const hintTick = Math.floor(now / 15_000);
+  const timedHintsLive = useQuery(
+    api.levels.getTimedHints,
+    entry?._id && level ? { entryId: entry._id, levelId: level._id, tick: hintTick } : "skip",
+  );
+  const timedHintsRef = useRef<{ levelId: string; hints: string[]; nextAt: number | null } | null>(null);
+  if (timedHintsLive && level) timedHintsRef.current = { levelId: level._id, ...timedHintsLive };
+  const timedHints = timedHintsRef.current?.levelId === level?._id ? timedHintsRef.current : null;
+  const nextHintIn = timedHints?.nextAt ? Math.max(0, timedHints.nextAt - now) : null;
+
   // At 0:00: save everything, then ask the server to run the final checks.
   // The server runs them once, however many players ask.
   const finalizeRequested = useRef(false);
@@ -444,7 +456,7 @@ export function ChristmasPlay({ code }: { code: string }) {
           </button>
           {checkError && <div className="text-[8px] text-[#ff6b6b]">{checkError}</div>}
 
-          {level.hints.length > 0 && (
+          {(level.hints.length > 0 || timedHints) && (
             <div>
               <div className="text-[9px] text-[#ff6b6b] mb-2">{">> Hints"}</div>
               <div className="flex flex-wrap gap-2">
@@ -458,6 +470,20 @@ export function ChristmasPlay({ code }: { code: string }) {
                   );
                 })}
               </div>
+              {timedHints && timedHints.hints.length > 0 && (
+                <div className="mt-2 space-y-1" data-testid="timed-hints">
+                  {timedHints.hints.map((h, i) => (
+                    <div key={i} className="text-[8px] leading-relaxed text-[#1a1a2e] bg-[#f2c14e] px-2 py-1">
+                      ★ {h}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {nextHintIn !== null && !timeUp && (
+                <div className="mt-2 text-[8px] text-[#f2c14e]" data-testid="next-hint">
+                  Next hint in {formatTime(nextHintIn)}
+                </div>
+              )}
             </div>
           )}
 

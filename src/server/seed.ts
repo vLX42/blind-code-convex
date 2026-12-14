@@ -29,6 +29,7 @@ export async function seedLevelsForGame(gameId: Id<"games">, creatorId: Id<"user
       targetImageUrl,
       weight: l.weight,
       pacingMinutes: l.pacingMinutes,
+      timedHints: l.timedHints ?? [],
     });
   }
   await convexClient().mutation(api.levels.seedChristmasLevels, {

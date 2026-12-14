@@ -89,8 +89,9 @@ test("play screen: blind editor, target, hot spots; no hidden code in the browse
   await expect(page.getByTestId("christmas-play")).toBeVisible({ timeout: 30_000 });
   // Ada is on Level 3 (Levels 1 and 2 cleared).
   await expect(page.getByTestId("level-step-1")).toContainText("100%");
-  await expect(page.getByTestId("level-step-3")).toContainText("58%");
-  await expect(page.getByTestId("best-match")).toHaveText("58%");
+  const adaL3 = `${sim.standings[0]!.best[2]}%`;
+  await expect(page.getByTestId("level-step-3")).toContainText(adaL3);
+  await expect(page.getByTestId("best-match")).toHaveText(adaL3);
   await expect(page.getByTestId("hotspots")).toBeVisible();
   await page.waitForTimeout(1500);
   // Ada's code is the reference solution, and the target + hints would let
@@ -101,7 +102,7 @@ test("play screen: blind editor, target, hot spots; no hidden code in the browse
   const hints = page.getByText(">> Hints").locator("..");
   await hints.evaluate((el) => ((el as HTMLElement).style.filter = "blur(9px)"));
   await page.screenshot({ path: path.join(SHOTS, "play-screen.png") });
-  await blur.evaluate((el) => el.remove());
+  await blur.evaluate((el) => (el as HTMLElement).remove());
   await hints.evaluate((el) => ((el as HTMLElement).style.filter = ""));
 
   // Level 2 shows the class-name hints but never the hidden CSS.

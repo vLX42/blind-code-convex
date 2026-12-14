@@ -160,6 +160,9 @@ export default defineSchema({
     levelId: v.id("levels"),
     gameId: v.id("games"),
     hiddenCode: v.string(),
+    // Extra hints that unlock with time; kept here so they never reach the
+    // browser before their time.
+    timedHints: v.optional(v.array(v.object({ afterMinutes: v.number(), text: v.string() }))),
   })
     .index("by_level", ["levelId"])
     .index("by_game", ["gameId"]),

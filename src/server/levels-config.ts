@@ -9,7 +9,10 @@ import type { PlayerWrites } from "@/lib/christmas";
 //   "hidden": true | false, "background": "#rrggbb", "weight": 100,
 //   "html": "<reference html>", "css": "<reference css>",
 //   "pacingMinutes": 5, "hints": ["..."],
+//   "timedHints": [{ "afterMinutes": 2, "text": "..." }, ...],
 //   "oneWrong": { ...recipe for the calibration test, see OneWrongRecipe } }, ... ] }
+//
+// "timedHints" unlock per player, counted from when the level opened for them.
 //
 // "html" + "css" are the full reference solution. The player writes the half
 // named by playerWrites. If "hidden" is true the other half stays on the
@@ -38,6 +41,7 @@ export interface LevelConfig {
   pacingMinutes?: number;
   hints?: string[];
   starterCode?: string;
+  timedHints?: { afterMinutes: number; text: string }[];
   oneWrong?: OneWrongRecipe;
 }
 

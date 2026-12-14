@@ -116,6 +116,50 @@ export const getMyProgress = query({
   },
 });
 
+/**
+ * The timed hints a player has earned on a level. The clock starts when the
+ * level opened for them (game start for Level 1, clearing the previous level
+ * otherwise) and the server's time decides, so hints that aren't due never
+ * leave the server. `tick` does nothing except make the client ask again.
+ */
+export const getTimedHints = query({
+  args: { entryId: v.id("entries"), levelId: v.id("levels"), tick: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const none = { hints: [] as string[], nextAt: null as number | null };
+    const level = await ctx.db.get(args.levelId);
+    const entry = await ctx.db.get(args.entryId);
+    if (!level || !entry || entry.gameId !== level.gameId) return none;
+    const game = await ctx.db.get(level.gameId);
+    if (!game?.startedAt) return none;
+    const secret = await ctx.db
+      .query("levelSecrets")
+      .withIndex("by_level", (q) => q.eq("levelId", level._id))
+      .first();
+    const timed = [...(secret?.timedHints ?? [])].sort((a, b) => a.afterMinutes - b.afterMinutes);
+    if (timed.length === 0) return none;
+
+    let openedAt = game.startedAt;
+    if (level.order > 1) {
+      const prev = (await levelsFor(ctx, level.gameId)).find((l) => l.order === level.order - 1);
+      if (prev) {
+        const prevProgress = await ctx.db
+          .query("levelProgress")
+          .withIndex("by_entry_level", (q) => q.eq("entryId", args.entryId).eq("levelId", prev._id))
+          .first();
+        if (prevProgress?.passedAt === undefined) return none;
+        openedAt = prevProgress.passedAt;
+      }
+    }
+    const now = Date.now();
+    const dueAt = (h: { afterMinutes: number }) => openedAt + h.afterMinutes * 60_000;
+    const next = timed.find((h) => dueAt(h) > now);
+    return {
+      hints: timed.filter((h) => dueAt(h) <= now).map((h) => h.text),
+      nextAt: next ? dueAt(next) : null,
+    };
+  },
+});
+
 /** Everyone's best scores, for the live leaderboard and results (no code). */
 export const getGameProgress = query({
   args: { gameId: v.id("games") },
@@ -380,6 +424,7 @@ export const seedChristmasLevels = mutation({
         targetImageUrl: v.string(),
         weight: v.number(),
         pacingMinutes: v.optional(v.number()),
+        timedHints: v.optional(v.array(v.object({ afterMinutes: v.number(), text: v.string() }))),
       }),
     ),
   },
@@ -405,9 +450,9 @@ export const seedChristmasLevels = mutation({
     for (const p of progress) await ctx.db.delete(p._id);
 
     for (const l of args.levels) {
-      const { hiddenCode, ...pub } = l;
+      const { hiddenCode, timedHints, ...pub } = l;
       const levelId = await ctx.db.insert("levels", { gameId: args.gameId, ...pub });
-      await ctx.db.insert("levelSecrets", { levelId, gameId: args.gameId, hiddenCode });
+      await ctx.db.insert("levelSecrets", { levelId, gameId: args.gameId, hiddenCode, timedHints });
     }
     const first = [...args.levels].sort((a, b) => a.order - b.order)[0];
     await ctx.db.patch(args.gameId, {

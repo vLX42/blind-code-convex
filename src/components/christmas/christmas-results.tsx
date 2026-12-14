@@ -263,7 +263,9 @@ export function ChristmasResults({ gameId, status, revealStep, isHost, userId }:
                 <h3 className="text-[12px] text-[#f2c14e] mb-4">
                   Level {lvl.order}: {lvl.title}
                 </h3>
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+                {/* Renders on top, the code under them at full width (side by side,
+                    four 240px renders squeezed the code to one word per line). */}
+                <div className="flex flex-col-reverse gap-6">
                   <div className="min-w-0">
                     <div className="text-[8px] text-[#ff6b6b] mb-2">
                       {">> "}
