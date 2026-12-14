@@ -46,7 +46,7 @@ export function LiveLeaderboard({ gameId, timeLeftMs }: { gameId: Id<"games">; t
 
   const board = (
     <div
-      className={`relative overflow-hidden bg-[#0a0a12] border-4 border-[#f2c14e] font-['Press_Start_2P'] ${tv ? "fixed inset-0 z-[100] p-10" : "p-6 mb-8"}`}
+      className={`overflow-hidden bg-[#0a0a12] border-4 border-[#f2c14e] font-['Press_Start_2P'] ${tv ? "fixed inset-0 z-[100] p-10 overflow-y-auto" : "relative p-6 mb-8"}`}
       style={tv ? undefined : { boxShadow: "6px 6px 0 0 #a87a26" }}
       data-testid="live-leaderboard"
     >
@@ -97,8 +97,8 @@ export function LiveLeaderboard({ gameId, timeLeftMs }: { gameId: Id<"games">; t
                   }`}
                   style={{ boxShadow: leader ? "5px 5px 0 0 #a87a26" : "4px 4px 0 0 #000" }}
                 >
-                  <span className={`${tv ? "text-[28px] w-24" : "text-[18px] w-16"} shrink-0`}>
-                    {leader ? "★" : ""}{ordinal(p.place)}
+                  <span className={`${tv ? "text-[28px] w-40" : "text-[18px] w-28"} shrink-0 whitespace-nowrap`}>
+                    {leader ? "★ " : ""}{ordinal(p.place)}
                   </span>
                   <span className={`${tv ? "text-[30px]" : "text-[18px]"} flex-1 min-w-0 truncate`}>{p.name}</span>
                   <span className="flex gap-2 shrink-0">

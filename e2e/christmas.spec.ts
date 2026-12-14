@@ -21,6 +21,7 @@ interface Sim {
 }
 
 const secrets = secretLines();
+const hiddenHalves = secretLines({ hiddenOnly: true });
 
 /** Record every websocket frame and response body the page sees. */
 function captureTraffic(page: Page) {
@@ -40,8 +41,8 @@ function captureTraffic(page: Page) {
   return seen;
 }
 
-function expectNoSecrets(haystack: string, where: string) {
-  for (const line of secrets) {
+function expectNoSecrets(haystack: string, where: string, lines = secrets) {
+  for (const line of lines) {
     // JSON escapes quotes; check both raw and escaped forms.
     const escaped = JSON.stringify(line).slice(1, -1);
     expect(haystack.includes(line) || haystack.includes(escaped), `${where} contains "${line}"`).toBe(false);
@@ -92,15 +93,20 @@ test("play screen: blind editor, target, hot spots; no hidden code in the browse
   await expect(page.getByTestId("best-match")).toHaveText("58%");
   await expect(page.getByTestId("hotspots")).toBeVisible();
   await page.waitForTimeout(1500);
+  // Ada's code is the reference solution: blur it so screenshots can be shared.
+  const blur = await page.addStyleTag({ content: ".ace_text-layer, pre { filter: blur(7px); }" });
   await page.screenshot({ path: path.join(SHOTS, "play-screen.png") });
+  await blur.evaluate((el) => el.remove());
 
   // Level 2 shows the class-name hints but never the hidden CSS.
   await page.getByTestId("level-step-2").click();
   await expect(page.getByTestId("best-match")).toHaveText("100%");
   await page.waitForTimeout(500);
 
-  expectNoSecrets(await page.content(), "play page DOM");
-  expectNoSecrets(traffic.join("\n"), "play page network + websocket traffic");
+  // Ada's own answers may come back to her; the hidden halves never do.
+  expect(hiddenHalves.length).toBeGreaterThan(5);
+  expectNoSecrets(await page.content(), "play page DOM", hiddenHalves);
+  expectNoSecrets(traffic.join("\n"), "play page network + websocket traffic", hiddenHalves);
 });
 
 test("host leaderboard matches rankPlayers, leader in gold", async ({ page }) => {
@@ -120,8 +126,12 @@ test("host leaderboard matches rankPlayers, leader in gold", async ({ page }) =>
   const leaderBg = await rows.first().evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(leaderBg).toBe("rgb(242, 193, 78)");
 
+  await page.screenshot({ path: path.join(SHOTS, "host-leaderboard-manage.png"), fullPage: true });
   await page.getByRole("button", { name: "TV mode" }).click();
   await page.waitForTimeout(800);
+  // TV mode covers the whole screen.
+  const box = await board.boundingBox();
+  expect(box?.width).toBeGreaterThan(1400);
   await page.screenshot({ path: path.join(SHOTS, "host-leaderboard.png") });
   await page.getByRole("button", { name: "Exit TV" }).click();
 
@@ -188,5 +198,8 @@ test("results: step through the reveal, the winner is unmistakable", async ({ pa
 
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(SHOTS, "winner-reveal.png") });
+  // The per-level section shows players' renders and the (now public) hidden
+  // half; blur code text so the full-page shot doesn't publish solutions.
+  await page.addStyleTag({ content: "pre { filter: blur(7px); }" });
   await page.screenshot({ path: path.join(SHOTS, "results-full.png"), fullPage: true });
 });

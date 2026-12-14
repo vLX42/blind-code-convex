@@ -157,6 +157,6 @@ img {
 }
 /* The combo counter sits over the editor, left of the target panel. */
 .xmas-play .streak {
-  top: 84px;
-  right: 412px;
+  top: 128px;
+  right: 420px;
 }

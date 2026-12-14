@@ -14,10 +14,11 @@ export function envVar(name: string): string | undefined {
 }
 
 /**
- * Distinctive lines of the private level code (both halves): what must never
- * show up in the browser, the websocket traffic or the repo.
+ * Distinctive lines of the private level code: the hidden halves, plus the
+ * reference answers unless `hiddenOnly`. A player's own screen may show their
+ * own code (which can equal the answer), never a hidden half.
  */
-export function secretLines(): string[] {
+export function secretLines({ hiddenOnly = false }: { hiddenOnly?: boolean } = {}): string[] {
   const raw = envVar("CHRISTMAS_LEVELS_JSON");
   if (!raw) return [];
   const { levels } = JSON.parse(raw) as {
@@ -27,7 +28,7 @@ export function secretLines(): string[] {
   for (const l of levels) {
     const hiddenHalf = l.playerWrites === "css" ? l.html : l.css;
     const answer = l.playerWrites === "css" ? l.css : l.html;
-    for (const half of [l.hidden ? hiddenHalf : "", answer]) {
+    for (const half of [l.hidden ? hiddenHalf : "", hiddenOnly ? "" : answer]) {
       for (const line of half.split("\n")) {
         const t = line.trim();
         if (t.length >= 24) lines.add(t);
