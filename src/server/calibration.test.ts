@@ -63,7 +63,7 @@ describe.skipIf(!canRun)("scorer calibration", () => {
       expect(results.get(`${l.order}:oneWrong`)!.match, l.title).toBeLessThan(PASS_THRESHOLD);
   });
 
-  test("the grid marks the wrong area: gift with the bow outside the lid lights up top-centre", () => {
+  test("the grid marks the wrong area: the one-wrong Level 2 version lights up top-centre", () => {
     const grid = results.get("2:oneWrong")!.grid;
     const max = Math.max(...grid);
     const hottest = grid.map((v, i) => ({ v, row: Math.floor(i / GRID_COLS), col: i % GRID_COLS }))

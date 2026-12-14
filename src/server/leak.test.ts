@@ -38,7 +38,7 @@ describe.skipIf(!raw)("leak check", () => {
   const lines = raw ? distinctiveLines() : [];
 
   test("there are distinctive lines to look for", () => {
-    // e.g. "loop-left { left: -76px" style lines from every hidden half.
+    // Every substantial line of every hidden half and reference answer.
     expect(lines.length).toBeGreaterThan(10);
   });
 

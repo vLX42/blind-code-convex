@@ -20,11 +20,11 @@ type Script = { handle: string; attempts: [ScriptedVersion?, ScriptedVersion?, S
 const SCRIPT: Script[] = [
   { handle: "Ada", attempts: ["reference", "reference", "no-pot"] }, // winner, ~58% on L3
   { handle: "Linus", attempts: ["close", "no-ribbon-h"] },
-  { handle: "Grace", attempts: ["reference", "oneWrong"] }, // bow outside the lid
+  { handle: "Grace", attempts: ["reference", "oneWrong"] },
   { handle: "Dennis", attempts: ["no-shine"] }, // ties with Margaret
   { handle: "Margaret", attempts: ["no-shine"] },
   { handle: "Alan", attempts: ["no-cap"] },
-  { handle: "Katherine", attempts: ["oneWrong"] }, // flat bauble
+  { handle: "Katherine", attempts: ["oneWrong"] },
   { handle: "Tim", attempts: ["no-string", "no-bow"] },
 ];
 

@@ -134,29 +134,17 @@ export function removeElement(html: string, className: string): string {
   return html.slice(0, s) + html.slice(e);
 }
 
-/**
- * One part wrong, per level:
- *  1. The Bauble: no .shine and a flat colour instead of the gradient.
- *  2. The Gift Box: the bow outside the lid.
- *  3. The Tree: the lights unpositioned.
- */
+/** One part wrong, built from the level's private oneWrong recipe. */
 export function oneWrong(level: LevelConfig): Halves {
-  switch (level.order) {
-    case 1:
-      return {
-        html: level.html,
-        css: flattenRadialGradients(removeRules(level.css, (s) => s.includes(".shine"))),
-      };
-    case 2:
-      return { html: moveOutOf(level.html, "bow", "lid"), css: level.css };
-    case 3:
-      return {
-        html: level.html,
-        css: removeRules(level.css, (s) => s.includes(".layer") && s.includes(".light")),
-      };
-    default:
-      throw new Error(`No one-wrong variant for level ${level.order}`);
+  const r = level.oneWrong;
+  if (!r) throw new Error(`Level ${level.order} has no oneWrong recipe in CHRISTMAS_LEVELS_JSON`);
+  let { html, css } = level;
+  if (r.removeRulesWith?.length) {
+    css = removeRules(css, (sel) => r.removeRulesWith!.some((group) => group.every((g) => sel.includes(g))));
   }
+  if (r.flattenRadialGradients) css = flattenRadialGradients(css);
+  if (r.moveOut) html = moveOutOf(html, r.moveOut.child, r.moveOut.parent);
+  return { html, css };
 }
 
 export type Variant = "reference" | "empty" | "close" | "oneWrong";

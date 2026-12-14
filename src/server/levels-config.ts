@@ -8,11 +8,23 @@ import type { PlayerWrites } from "@/lib/christmas";
 // { "levels": [ { "order": 1, "title": "...", "playerWrites": "css" | "html",
 //   "hidden": true | false, "background": "#rrggbb", "weight": 100,
 //   "html": "<reference html>", "css": "<reference css>",
-//   "pacingMinutes": 5, "hints": ["..."] }, ... ] }
+//   "pacingMinutes": 5, "hints": ["..."],
+//   "oneWrong": { ...recipe for the calibration test, see OneWrongRecipe } }, ... ] }
 //
 // "html" + "css" are the full reference solution. The player writes the half
 // named by playerWrites. If "hidden" is true the other half stays on the
 // server; otherwise it is shown to the player read-only (the warm-up level).
+
+/** How to build the "one part wrong" calibration version of a level. Kept in
+ * the private JSON because it hints at the solution. */
+export interface OneWrongRecipe {
+  /** Drop CSS rules whose selector contains every string of any group. */
+  removeRulesWith?: string[][];
+  /** Replace radial gradients with their middle colour. */
+  flattenRadialGradients?: boolean;
+  /** Move the element with class `child` out of `parent`, right after it. */
+  moveOut?: { child: string; parent: string };
+}
 
 export interface LevelConfig {
   order: number;
@@ -26,6 +38,7 @@ export interface LevelConfig {
   pacingMinutes?: number;
   hints?: string[];
   starterCode?: string;
+  oneWrong?: OneWrongRecipe;
 }
 
 export function parseLevelConfig(raw: string | undefined | null): LevelConfig[] {
