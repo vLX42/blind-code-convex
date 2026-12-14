@@ -8,13 +8,16 @@ import { scorePngs } from "./score";
 import { getTargetPng } from "./targets";
 
 // One Check: reserve (10 s cooldown), fetch the hidden half, render, score,
-// store. Returns only numbers, never the rendered image.
+// store. Returns the score, the hot spot grid and, for a player's own check,
+// their render (so the play screen can overlay it on the target).
 
 export interface CheckResult {
   match: number;
   best: number;
   passed: boolean;
   grid: number[];
+  /** The player's render as a PNG data URL. Left out of the end-of-game checks. */
+  image?: string;
 }
 
 export type CheckOutcome =
@@ -89,6 +92,7 @@ export async function runCheck(opts: {
       best: stored.best,
       passed: stored.best >= PASS_THRESHOLD,
       grid: score.grid,
+      ...(opts.final ? {} : { image: `data:image/png;base64,${Buffer.from(png).toString("base64")}` }),
     },
   };
 }
