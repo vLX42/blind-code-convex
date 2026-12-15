@@ -110,6 +110,30 @@ test("play screen: blind editor, target, hot spots; no hidden code in the browse
   await expect(page.getByTestId("best-match")).toHaveText("100%");
   await page.waitForTimeout(500);
 
+  // Check shows your own render over the target (Level 1, a rough bauble).
+  await page.getByTestId("level-step-1").click();
+  const rough =
+    ".string { position: absolute; left: 320px; top: 0; width: 2px; height: 150px; background: #e8c46a; }\n" +
+    ".bauble { position: absolute; left: 240px; top: 150px; width: 170px; height: 170px; border-radius: 50%; background: #d01f2f; }";
+  await page.evaluate((code) => {
+    const el = document.querySelector(".ace_editor") as HTMLElement & { env: { editor: { setValue(v: string, c: number): void } } };
+    el.env.editor.setValue(code, 1);
+  }, rough);
+  await page.waitForTimeout(10_500); // the simulation just used this level's cooldown
+  await page.getByTestId("check-button").click();
+  const mine = page.getByTestId("my-render");
+  await expect(mine).toBeVisible({ timeout: 20_000 });
+  expect(await mine.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+  await expect(mine).toHaveCSS("opacity", "0.5");
+  await page.getByLabel("Hot spots").uncheck(); // cleaner shots of the overlay itself
+  await mine.locator("..").screenshot({ path: path.join(SHOTS, "check-overlay.png") });
+  await page.getByTestId("target-view").getByRole("button", { name: "Mine" }).click();
+  await expect(mine).toHaveCSS("opacity", "1");
+  await mine.locator("..").screenshot({ path: path.join(SHOTS, "check-mine.png") });
+  await page.getByTestId("target-view").getByRole("button", { name: "Target" }).click();
+  await expect(mine).toHaveCount(0);
+  await page.getByLabel("Hot spots").check();
+
   // Ada's own answers may come back to her; the hidden halves never do.
   expect(hiddenHalves.length).toBeGreaterThan(5);
   expectNoSecrets(await page.content(), "play page DOM", hiddenHalves);

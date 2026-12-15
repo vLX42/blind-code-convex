@@ -30,7 +30,11 @@ interface CheckResult {
   best: number;
   passed: boolean;
   grid: number[];
+  /** Your render from the last check (PNG data URL). */
+  image?: string;
 }
+
+type TargetView = "target" | "mine" | "overlay";
 
 function formatTime(ms: number | null) {
   if (ms === null) return "--:--";
@@ -76,6 +80,7 @@ export function ChristmasPlay({ code }: { code: string }) {
   const [cooldownUntil, setCooldownUntil] = useState<Record<string, number>>({});
   const [checkError, setCheckError] = useState<string | null>(null);
   const [showHotspots, setShowHotspots] = useState(true);
+  const [targetView, setTargetView] = useState<TargetView>("overlay");
   const [cleared, setCleared] = useState<{ order: number; match: number; points: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -404,6 +409,16 @@ export function ChristmasPlay({ code }: { code: string }) {
             <div className="relative aspect-[3/2] border-4 border-[#3a9364]" style={{ boxShadow: "4px 4px 0 0 #2d7a50" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={level.targetImageUrl} alt={`Target: ${level.title}`} className="absolute inset-0 w-full h-full" />
+              {last?.image && targetView !== "target" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={last.image}
+                  alt="Your render"
+                  data-testid="my-render"
+                  className="absolute inset-0 w-full h-full"
+                  style={{ opacity: targetView === "overlay" ? 0.5 : 1 }}
+                />
+              )}
               {showHotspots && last && last.grid.length > 0 && (
                 <div
                   className="absolute inset-0 grid"
@@ -422,6 +437,22 @@ export function ChristmasPlay({ code }: { code: string }) {
                 </div>
               )}
             </div>
+            {last?.image && (
+              <div className="flex gap-1 mt-2" data-testid="target-view">
+                {(["target", "mine", "overlay"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setTargetView(v)}
+                    className={`flex-1 text-[8px] py-1 border-2 ${
+                      targetView === v ? "bg-[#3a9364] border-[#3a9364] text-white" : "border-gray-700 text-gray-400"
+                    }`}
+                  >
+                    {v === "target" ? "Target" : v === "mine" ? "Mine" : "Overlay"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Score */}
